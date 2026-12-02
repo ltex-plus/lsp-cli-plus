@@ -14,6 +14,9 @@
   </properties>
   <body>
     <release version="3.1.0" date="upcoming">
+      <action type="fix" issue="ltex-plus/ltex-ls-plus#231" due-to="Parker Wahle (@regulad)">
+        Stop waiting forever for diagnostics once the language server has logged more than a pipe holds, which on Windows (about 4 KB) took a few files. The language server's standard error output, where servers write their log, was a pipe that nothing read, so the server blocked in its next write to the log once the pipe was full. It is now discarded, or passed through to the standard error output with `--verbose`.
+      </action>
     </release>
     <release version="3.0.1" date="2026-11-23">
       <action type="fix" issue="ltex-plus/ltex-ls-plus#199" due-to="Andrea Alberti (@alberti42)">

@@ -31,6 +31,7 @@ import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.logging.Level
 
 class LspCliLanguageClient(
   serverCommandLine: List<String>,
@@ -103,8 +104,20 @@ class LspCliLanguageClient(
         ),
       )
 
+      // Language servers write their log to standard error output, which nothing here reads. Left
+      // a pipe, it fills up, and the server blocks in its next write to it, so that diagnostics
+      // are never published (ltex-plus/ltex-ls-plus#231). Pass it through with --verbose, which
+      // sets the log level to INFO, and discard it otherwise.
+      val serverLogRedirect: ProcessBuilder.Redirect =
+        if (Logging.logger.isLoggable(Level.INFO)) {
+          ProcessBuilder.Redirect.INHERIT
+        } else {
+          ProcessBuilder.Redirect.DISCARD
+        }
       val processBuilder: ProcessBuilder =
-        ProcessBuilder(absoluteServerCommandLine).directory(serverWorkingDirPath?.toFile())
+        ProcessBuilder(absoluteServerCommandLine)
+          .directory(serverWorkingDirPath?.toFile())
+          .redirectError(serverLogRedirect)
       val process: Process = processBuilder.start()
       Runtime.getRuntime().addShutdownHook(Thread(process::destroy))
 
