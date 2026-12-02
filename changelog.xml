@@ -20,6 +20,9 @@
       <action type="fix" issue="ltex-plus/lsp-cli-plus#69" due-to="Parker Wahle (@regulad)">
         Stop waiting forever for a language server whose process has ended, for example because it crashed on start. Waiting for the answer to `initialize`, for a file's diagnostics, or for code actions now fails with the server's exit code instead.
       </action>
+      <action type="add" issue="ltex-plus/lsp-cli-plus#67" due-to="Parker Wahle (@regulad)">
+        Send a workspace folder to the language server with `initialize`, as `rootUri` and as the only entry of `workspaceFolders`: the current working directory, or the directory given with the new option `--workspace-folder`. Add `--initialization-options`, a JSON file whose value is sent as `initializationOptions`. The client now declares the `workspace.workspaceFolders` capability and answers `workspace/workspaceFolders`.
+      </action>
     </release>
     <release version="3.0.1" date="2026-11-23">
       <action type="fix" issue="ltex-plus/ltex-ls-plus#199" due-to="Andrea Alberti (@alberti42)">

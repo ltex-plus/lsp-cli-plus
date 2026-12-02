@@ -9,9 +9,15 @@
 package org.bsplines.lspcli
 
 import org.bsplines.lspcli.testtools.TestTools
+import org.bsplines.lspcli.tools.LspCliSettings
+import org.junit.jupiter.api.io.TempDir
+import picocli.CommandLine
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class LspCliLauncherTest {
   @BeforeTest
@@ -77,6 +83,76 @@ class LspCliLauncherTest {
         ),
       )
     assertEquals(0, returncode)
+  }
+
+  @Test
+  fun testWorkspaceFolderAndInitializationOptions() {
+    val testfile = TestTools.createTextFile("This is a test.", "markdown-2.md")
+    val initializationOptions =
+      TestTools.createTextFile("""{"locale": "en"}""", "initialization-options.json")
+    val returncode =
+      LspCliLauncher.run(
+        arrayOf(
+          "--server-command-line",
+          TestTools.getExecutable(),
+          "--workspace-folder",
+          TestTools.getCurrentDirectory(),
+          "--initialization-options",
+          initializationOptions,
+          "--verbose",
+          testfile,
+        ),
+      )
+    assertEquals(0, returncode)
+  }
+
+  @Test
+  fun testUnknownInitializationOptionsFile() {
+    val testfile = TestTools.createTextFile("This is a test.", "markdown-3.md")
+    val returncode =
+      LspCliLauncher.run(
+        arrayOf(
+          "--server-command-line",
+          TestTools.getExecutable(),
+          "--initialization-options",
+          "unknownFile.json",
+          testfile,
+        ),
+      )
+    assertEquals(1, returncode)
+  }
+
+  @Test
+  fun testPathOptionDefaults(
+    @TempDir tempDirPath: Path,
+  ) {
+    val settingsFilePath: Path =
+      Files.writeString(
+        tempDirPath.resolve(".lsp-cli-plus.json"),
+        """{"defaultValues": {"--workspace-folder": "project", """ +
+          """"--initialization-options": "options.json"}}""",
+      )
+    val lspCliSettings = LspCliSettings(settingsFilePath)
+
+    // Defaults from .lsp-cli-plus.json are resolved against its directory.
+    var launcher = createLauncher(lspCliSettings)
+    assertEquals(tempDirPath.resolve("project"), launcher.workspaceFolderPath)
+    assertEquals(tempDirPath.resolve("options.json"), launcher.initializationOptionsFilePath)
+
+    // Command-line values override them and are taken as they are.
+    launcher =
+      createLauncher(
+        lspCliSettings,
+        "--workspace-folder=other",
+        "--initialization-options=other.json",
+      )
+    assertEquals(Path.of("other"), launcher.workspaceFolderPath)
+    assertEquals(Path.of("other.json"), launcher.initializationOptionsFilePath)
+
+    // Without either, the client uses the current working directory and sends no options.
+    launcher = createLauncher(LspCliSettings())
+    assertNull(launcher.workspaceFolderPath)
+    assertNull(launcher.initializationOptionsFilePath)
   }
 
   @Test
@@ -158,5 +234,18 @@ class LspCliLauncherTest {
         ),
       )
     assertEquals(0, returncode)
+  }
+
+  private fun createLauncher(
+    lspCliSettings: LspCliSettings,
+    vararg arguments: String,
+  ): LspCliLauncher {
+    val parseResult: CommandLine.ParseResult =
+      CommandLine(LspCliLauncher()).parseArgs(
+        "--server-command-line=server",
+        *arguments,
+        "file.md",
+      )
+    return LspCliLauncher(parseResult, lspCliSettings)
   }
 }

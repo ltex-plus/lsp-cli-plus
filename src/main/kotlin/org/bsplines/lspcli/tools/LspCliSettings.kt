@@ -31,6 +31,19 @@ class LspCliSettings(
     return jsonElement
   }
 
+  /**
+   * Resolve a path given in the settings file: a relative path is resolved against the
+   * directory of the settings file, as if it were the working directory. Without a settings
+   * file, the path is returned as it is.
+   */
+  fun resolvePath(pathString: String): Path {
+    val path: Path = Path.of(pathString)
+    return this.settingsFilePath
+      ?.toAbsolutePath()
+      ?.parent
+      ?.resolve(path) ?: path
+  }
+
   fun getValueAsListOfString(vararg keys: String): List<String>? {
     val jsonElement: JsonElement = getValue(*keys) ?: return null
     val list = ArrayList<String>()

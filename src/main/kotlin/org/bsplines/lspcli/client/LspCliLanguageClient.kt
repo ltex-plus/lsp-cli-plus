@@ -15,6 +15,7 @@ import org.bsplines.lspcli.server.LspCliLanguageServer
 import org.bsplines.lspcli.tools.FileIo
 import org.bsplines.lspcli.tools.I18n
 import org.bsplines.lspcli.tools.Logging
+import org.eclipse.lsp4j.ClientCapabilities
 import org.eclipse.lsp4j.ConfigurationItem
 import org.eclipse.lsp4j.ConfigurationParams
 import org.eclipse.lsp4j.Diagnostic
@@ -23,6 +24,8 @@ import org.eclipse.lsp4j.MessageActionItem
 import org.eclipse.lsp4j.MessageParams
 import org.eclipse.lsp4j.PublishDiagnosticsParams
 import org.eclipse.lsp4j.ShowMessageRequestParams
+import org.eclipse.lsp4j.WorkspaceClientCapabilities
+import org.eclipse.lsp4j.WorkspaceFolder
 import org.eclipse.lsp4j.jsonrpc.Launcher
 import org.eclipse.lsp4j.jsonrpc.services.ServiceEndpoints
 import org.eclipse.lsp4j.launch.LSPLauncher
@@ -38,7 +41,16 @@ class LspCliLanguageClient(
   serverCommandLine: List<String>,
   serverWorkingDirPath: Path? = null,
   clientConfigurationFilePath: Path? = null,
+  workspaceFolderPath: Path? = null,
+  initializationOptionsFilePath: Path? = null,
 ) : LanguageClient {
+  private val initializeParams: InitializeParams =
+    createInitializeParams(
+      workspaceFolderPath ?: Path.of(""),
+      initializationOptionsFilePath?.let {
+        JsonParser.parseString(FileIo.readFileWithException(it))
+      },
+    )
   val languageServerProcess: Process =
     startLanguageServerProcess(serverCommandLine, serverWorkingDirPath)
   val languageServer: LanguageServer = initializeLanguageServer()
@@ -85,7 +97,41 @@ class LspCliLanguageClient(
     return CompletableFuture.completedFuture(result)
   }
 
+  override fun workspaceFolders(): CompletableFuture<List<WorkspaceFolder>> =
+    CompletableFuture.completedFuture(this.initializeParams.workspaceFolders)
+
   companion object {
+    /**
+     * Create the parameters of the `initialize` request. The workspace folder is sent as
+     * `rootUri` and as the only entry of `workspaceFolders`, as an editor sends the folder it
+     * opened, and the client declares the `workspace.workspaceFolders` capability that the
+     * latter requires. A relative workspace folder is resolved against the current working
+     * directory.
+     */
+    fun createInitializeParams(
+      workspaceFolderPath: Path,
+      initializationOptions: JsonElement? = null,
+    ): InitializeParams {
+      val absoluteWorkspaceFolderPath: Path = workspaceFolderPath.toAbsolutePath().normalize()
+      val workspaceFolderUri: String = absoluteWorkspaceFolderPath.toUri().toString()
+      // A root directory such as C:\ or / has no file name; use the whole path then.
+      val workspaceFolderName: String =
+        (absoluteWorkspaceFolderPath.fileName ?: absoluteWorkspaceFolderPath).toString()
+
+      val workspaceClientCapabilities = WorkspaceClientCapabilities()
+      workspaceClientCapabilities.workspaceFolders = true
+      val clientCapabilities = ClientCapabilities()
+      clientCapabilities.workspace = workspaceClientCapabilities
+
+      val initializeParams = InitializeParams()
+      initializeParams.capabilities = clientCapabilities
+      initializeParams.rootUri = workspaceFolderUri
+      initializeParams.workspaceFolders =
+        listOf(WorkspaceFolder(workspaceFolderUri, workspaceFolderName))
+      initializeParams.initializationOptions = initializationOptions
+      return initializeParams
+    }
+
     private fun startLanguageServerProcess(
       serverCommandLine: List<String>,
       serverWorkingDirPath: Path? = null,
@@ -146,8 +192,10 @@ class LspCliLanguageClient(
     launcher.startListening()
     executorService.shutdown()
 
-    Logging.logger.info(I18n.format("initializingLanguageServer"))
-    server.initialize(InitializeParams()).get()
+    Logging.logger.info(
+      I18n.format("initializingLanguageServer", this.initializeParams.rootUri),
+    )
+    server.initialize(this.initializeParams).get()
     return server
   }
 }
