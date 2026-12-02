@@ -67,6 +67,28 @@ class LspCliLauncher : Callable<Int> {
   var clientConfigurationFilePath: Path? = null
 
   @CommandLine.Option(
+    names = ["--workspace-folder"],
+    paramLabel = "<directory>",
+    description = [
+      "Send <directory> to the language server as the workspace folder, as rootUri and as the " +
+        "only entry of workspaceFolders. If omitted, use the current working directory. In " +
+        ".lsp-cli-plus.json, a relative path is resolved against the directory of that file.",
+    ],
+  )
+  var workspaceFolderPath: Path? = null
+
+  @CommandLine.Option(
+    names = ["--initialization-options"],
+    paramLabel = "<file>",
+    description = [
+      "Send the JSON value stored in the file <file> to the language server as " +
+        "initializationOptions. In .lsp-cli-plus.json, a relative path is resolved against " +
+        "the directory of that file.",
+    ],
+  )
+  var initializationOptionsFilePath: Path? = null
+
+  @CommandLine.Option(
     names = ["--hide-commands"],
     description = [
       "Hide commands in lists of code actions for diagnostics, only show quick fixes.",
@@ -140,6 +162,10 @@ class LspCliLauncher : Callable<Int> {
           ?.let { Path.of(it) }
       }
 
+    this.workspaceFolderPath = getPathOption(parseResult, lspCliSettings, "--workspace-folder")
+    this.initializationOptionsFilePath =
+      getPathOption(parseResult, lspCliSettings, "--initialization-options")
+
     this.hideCommands =
       if (parseResult.hasMatchedOption("--hide-commands")) {
         parseResult.matchedOptionValue("--hide-commands", false)
@@ -178,6 +204,8 @@ class LspCliLauncher : Callable<Int> {
         serverCommandLine,
         this.serverWorkingDirPath,
         this.clientConfigurationFilePath,
+        this.workspaceFolderPath,
+        this.initializationOptionsFilePath,
       )
 
     try {
@@ -241,6 +269,23 @@ class LspCliLauncher : Callable<Int> {
         return commandSpec.exitCodeOnExecutionException()
       }
     }
+
+    // A path from the command line is taken as it is, so a relative one is resolved against the
+    // current working directory. A default from .lsp-cli-plus.json is resolved against the
+    // directory of that file, which is also what --server-working-directory defaults to.
+    private fun getPathOption(
+      parseResult: CommandLine.ParseResult,
+      lspCliSettings: LspCliSettings,
+      name: String,
+    ): Path? =
+      if (parseResult.hasMatchedOption(name)) {
+        parseResult.matchedOptionValue(name, null)
+      } else {
+        lspCliSettings
+          .getValue("defaultValues", name)
+          ?.asString
+          ?.let { lspCliSettings.resolvePath(it) }
+      }
 
     private fun getLspCliSettingsFilePath(): Path? {
       val environmentVariable: String = System.getenv("LSP_CLI_JSON_SETTINGS_PATH") ?: ""
