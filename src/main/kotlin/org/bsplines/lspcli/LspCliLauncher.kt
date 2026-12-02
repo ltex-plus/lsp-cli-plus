@@ -77,7 +77,8 @@ class LspCliLauncher : Callable<Int> {
   @CommandLine.Option(
     names = ["--verbose"],
     description = [
-      "Write to standard error output what is being done.",
+      "Write to standard error output what is being done, along with the language server's " +
+        "standard error output (usually its log).",
     ],
   )
   var verbose: Boolean = false
