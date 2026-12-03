@@ -104,6 +104,8 @@ class Checker(
         break
       }
 
+      val process: Process = this.languageClient.languageServerProcess
+      if (!process.isAlive) throw LanguageServerExitedException(process.exitValue())
       Thread.sleep(WAIT_FOR_DIAGNOSTIC_MILLISECONDS)
     }
 
