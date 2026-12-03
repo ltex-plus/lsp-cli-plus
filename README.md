@@ -62,7 +62,7 @@ Any command-line arguments supplied to the startup scripts are processed by `lsp
 - `--server-command-line=<string>`: Required. Command line to start the language server, starting with the path of its executable. If you want to supply arguments to the language server, separate them with spaces. If the path of the executable or one of the arguments contain spaces, you can escape them by using `\ ` instead. In `.lsp-cli-plus.json`, this option can either be specified as an array of arguments or as a string with space-separated arguments.
 - `--server-working-directory=<directory>`: Working directory for `--server-command-line`. If omitted, use the parent directory of `.lsp-cli-plus.json` if given, otherwise use the current working directory.
 - `-V`, `--version`: Print version information as JSON to the standard output and exit. The format is a JSON object with `"java"` and `"lsp-cli-plus"` keys and string values. A key may be missing if no information about the corresponding version could be retrieved.
-- `--verbose`: Write to standard error output what is being done.
+- `--verbose`: Write to standard error output what is being done, along with the language server's standard error output (usually its log).
 - `<path> <path> ...`: Required. Paths of files or directories to check. Directories are traversed recursively for supported file types. If `-` is given, standard input will be checked as plain text.
 
 Instead of using the equals sign `=` to separate option names and values, it is also possible to use one or more spaces.
