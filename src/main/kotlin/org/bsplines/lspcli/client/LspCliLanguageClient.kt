@@ -24,6 +24,7 @@ import org.eclipse.lsp4j.MessageParams
 import org.eclipse.lsp4j.PublishDiagnosticsParams
 import org.eclipse.lsp4j.ShowMessageRequestParams
 import org.eclipse.lsp4j.jsonrpc.Launcher
+import org.eclipse.lsp4j.jsonrpc.services.ServiceEndpoints
 import org.eclipse.lsp4j.launch.LSPLauncher
 import org.eclipse.lsp4j.services.LanguageClient
 import org.eclipse.lsp4j.services.LanguageServer
@@ -136,7 +137,12 @@ class LspCliLanguageClient(
     launcherBuilder.setExecutorService(executorService)
 
     val launcher: Launcher<LspCliLanguageServer> = launcherBuilder.create()
-    val server: LanguageServer = launcher.remoteProxy
+    // Fail requests once the server's process ends instead of waiting for them forever.
+    val server: LanguageServer =
+      ServiceEndpoints.toServiceObject(
+        LanguageServerProcessEndpoint(launcher.remoteEndpoint, this.languageServerProcess),
+        LspCliLanguageServer::class.java,
+      )
     launcher.startListening()
     executorService.shutdown()
 
