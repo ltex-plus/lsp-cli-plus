@@ -19,7 +19,7 @@ import java.nio.file.Paths
 object TestTools {
   private const val OUTPUTDIR = "target"
   private const val LTEXLSPLUS = "ltex-ls-plus"
-  private const val LTEXLSPLUSVERSION = "18.4.0"
+  private const val LTEXLSPLUSVERSION = "19.0.0"
 
   enum class OS(
     val lowercaseName: String,
