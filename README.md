@@ -23,6 +23,7 @@ This language client would not have been possible without the work of Julian Val
 - Printing diagnostics (linting) for each checked file
 - Printing code actions for each diagnostic
 - Supplying client configuration to the server
+- Supplying a workspace folder and initialization options to the server
 - Customization of usage message and default argument values via JSON file (path supplied by environment variable)
 
 If you'd like support for other LSP features as well, please open a feature request or a pull request.
@@ -59,10 +60,12 @@ Any command-line arguments supplied to the startup scripts are processed by `lsp
   Only for LT<sub>E</sub>X LS: A flattened JSON object (`{"latex.commands": ...}`) is also allowed, and setting names may be prefixed by a top level named `ltex` (e.g., `{"ltex.latex.commands": ...}` is accepted as well).
 - `-h`, `--help`: Show help message and exit.
 - `--hide-commands`: Hide commands in lists of code actions for diagnostics, only show quick fixes.
+- `--initialization-options=<file>`: Send the JSON value stored in the file `<file>` to the language server as `initializationOptions`. In `.lsp-cli-plus.json`, a relative path is resolved against the directory of that file.
 - `--server-command-line=<string>`: Required. Command line to start the language server, starting with the path of its executable. If you want to supply arguments to the language server, separate them with spaces. If the path of the executable or one of the arguments contain spaces, you can escape them by using `\ ` instead. In `.lsp-cli-plus.json`, this option can either be specified as an array of arguments or as a string with space-separated arguments.
 - `--server-working-directory=<directory>`: Working directory for `--server-command-line`. If omitted, use the parent directory of `.lsp-cli-plus.json` if given, otherwise use the current working directory.
 - `-V`, `--version`: Print version information as JSON to the standard output and exit. The format is a JSON object with `"java"` and `"lsp-cli-plus"` keys and string values. A key may be missing if no information about the corresponding version could be retrieved.
 - `--verbose`: Write to standard error output what is being done, along with the language server's standard error output (usually its log).
+- `--workspace-folder=<directory>`: Send `<directory>` to the language server as the workspace folder, as `rootUri` and as the only entry of `workspaceFolders`. If omitted, use the current working directory. In `.lsp-cli-plus.json`, a relative path is resolved against the directory of that file.
 - `<path> <path> ...`: Required. Paths of files or directories to check. Directories are traversed recursively for supported file types. If `-` is given, standard input will be checked as plain text.
 
 Instead of using the equals sign `=` to separate option names and values, it is also possible to use one or more spaces.
