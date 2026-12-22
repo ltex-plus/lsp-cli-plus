@@ -117,6 +117,6 @@ interface LspCliJson {
 ### Exit Codes
 
 - 0: `lsp-cli-plus` exited successfully, and the language server reported no diagnostics for the checked files.
-- 1: An exception was thrown during the execution of `lsp-cli-plus`.
+- 1: An exception was thrown during the execution of `lsp-cli-plus`, or the language server reported an error with `window/showMessage`, whether or not it also reported diagnostics. The error is printed to the standard error output.
 - 2: An invalid command-line argument was supplied to `lsp-cli-plus`.
-- 3: The language server reported at least one diagnostic for the checked files.
+- 3: The language server reported at least one diagnostic for the checked files, and no error.
