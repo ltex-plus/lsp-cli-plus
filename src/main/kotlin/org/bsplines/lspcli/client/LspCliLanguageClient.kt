@@ -22,6 +22,7 @@ import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.InitializeParams
 import org.eclipse.lsp4j.MessageActionItem
 import org.eclipse.lsp4j.MessageParams
+import org.eclipse.lsp4j.MessageType
 import org.eclipse.lsp4j.PublishDiagnosticsParams
 import org.eclipse.lsp4j.ShowMessageRequestParams
 import org.eclipse.lsp4j.WorkspaceClientCapabilities
@@ -74,7 +75,32 @@ class LspCliLanguageClient(
     this._diagnosticsMap[uri] = diagnostics
   }
 
+  /** Whether the language server has sent a `window/showMessage` of type Error. */
+  @Volatile
+  var hasReceivedErrorMessage: Boolean = false
+    private set
+
+  /**
+   * Print an error or a warning to standard error output, so that it does not mix with the
+   * diagnostics on standard output. Other messages are only logged, which `--verbose` shows.
+   */
   override fun showMessage(params: MessageParams?) {
+    val message: String = params?.message ?: return
+
+    when (params.type) {
+      MessageType.Error -> {
+        this.hasReceivedErrorMessage = true
+        System.err.println("error: $message")
+      }
+
+      MessageType.Warning -> {
+        System.err.println("warning: $message")
+      }
+
+      else -> {
+        Logging.logger.info(message)
+      }
+    }
   }
 
   override fun showMessageRequest(

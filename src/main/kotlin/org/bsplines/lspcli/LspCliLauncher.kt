@@ -211,7 +211,14 @@ class LspCliLauncher : Callable<Int> {
     try {
       val checker = Checker(client, hideCommands = this.hideCommands)
       val numberOfMatches: Int = checker.check(this.inputFilePaths)
-      return (if (numberOfMatches == 0) 0 else EXIT_CODE_MATCHES_FOUND)
+      return when {
+        // Text may be unchecked, so this takes precedence over the diagnostics found.
+        client.hasReceivedErrorMessage -> EXIT_CODE_SERVER_ERROR
+
+        numberOfMatches == 0 -> 0
+
+        else -> EXIT_CODE_MATCHES_FOUND
+      }
     } finally {
       client.languageServer.shutdown()
       client.languageServerProcess.destroy()
@@ -219,6 +226,7 @@ class LspCliLauncher : Callable<Int> {
   }
 
   companion object {
+    private const val EXIT_CODE_SERVER_ERROR = 1
     private const val EXIT_CODE_MATCHES_FOUND = 3
 
     private val ESCAPED_SPACE_REGEX = Regex("\\\\ ")
