@@ -13,6 +13,8 @@
     <author>Julian Valentin, Daniel Spitzer, lsp-cli-plus Development Community</author>
   </properties>
   <body>
+    <release version="3.2.0" date="upcoming">
+    </release>
     <release version="3.1.0" date="2026-12-25">
       <action type="fix" due-to="Andrea Alberti (@alberti42)">
         Print error and warning messages that the language server sends with `window/showMessage` to the standard error output, and exit with 1 after an error. These messages were ignored. When the server could not check a file, for example because of a wrong LanguageTool Premium API key, nothing was printed and the exit code was 0, as for a text without mistakes.
